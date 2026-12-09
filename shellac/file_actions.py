@@ -8,6 +8,7 @@ list (never through a shell), so a file name can not inject anything.
 from __future__ import annotations
 
 import os
+import re
 import shlex
 import shutil
 from collections.abc import Mapping
@@ -49,6 +50,9 @@ def open_with_command(name: str, table: Mapping[str, str]) -> str | None:
     return None
 
 
+_PLACEHOLDER = re.compile(r"\{(?:path|dir|name)\}")
+
+
 def build_argv(
     template: str, path: str, env: Mapping[str, str] | None = None
 ) -> list[str] | Problem:
@@ -68,11 +72,8 @@ def build_argv(
         "{dir}": os.path.dirname(path),
         "{name}": os.path.basename(path),
     }
-    argv = []
-    for part in parts:
-        for token, value in values.items():
-            part = part.replace(token, value)
-        argv.append(part)
+    # One pass, so a "{dir}" inside a file's own name is not filled in again.
+    argv = [_PLACEHOLDER.sub(lambda m: values[m.group(0)], part) for part in parts]
     if not mentions_path:
         argv.append(path)
     env = os.environ if env is None else env

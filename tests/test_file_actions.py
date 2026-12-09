@@ -145,3 +145,10 @@ def test_config_accepts_the_new_options_and_rejects_bad_modes():
     bad = parse_config({"sidebar": {"on_file_activate": "teleport", "open_with": {"py": 3}}})
     assert len(bad.warnings) == 2
     assert bad.config.sidebar.on_file_activate == "editor_split"
+
+
+def test_placeholders_inside_a_file_name_are_not_filled_in_again(env):
+    # "cat {path}" on a file literally named "{dir}x" must open that file, not "/tmp//tmpx".
+    assert build_argv("bat {path}", "/tmp/{dir}x", env)[1:] == ["/tmp/{dir}x"]
+    argv = build_argv("bat {name} {dir}", "/a/{path}/{name}", env)
+    assert argv[1:] == ["{name}", "/a/{path}", "/a/{path}/{name}"]
