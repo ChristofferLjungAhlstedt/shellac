@@ -135,7 +135,7 @@ def apply_table_changes(
         result = ""
     try:
         tomllib.loads(result)
-    except tomllib.TOMLDecodeError:
+    except (tomllib.TOMLDecodeError, RecursionError):
         return None
     return result
 

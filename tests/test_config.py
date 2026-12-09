@@ -176,3 +176,10 @@ def test_a_file_that_is_not_utf8_falls_back_to_defaults(tmp_path: Path):
     result = load_config(path)
     assert result.config == Config()
     assert len(result.warnings) == 1 and "UTF-8" in result.warnings[0]
+
+
+def test_deeply_nested_toml_falls_back_to_defaults(tmp_path: Path):
+    path = tmp_path / "config.toml"
+    path.write_text("a = " + "[" * 100_000 + "]" * 100_000 + "\n")
+    result = load_config(path)
+    assert result.config == Config() and "nested too deeply" in result.warnings[0]

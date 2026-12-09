@@ -199,3 +199,9 @@ def test_a_user_theme_that_is_not_utf8_falls_back_with_a_warning(tmp_path: Path)
         load_theme_file(tmp_path / "latin.toml")
     theme, warnings = get_theme("latin", tmp_path)
     assert theme.name != "latin" and any("UTF-8" in w for w in warnings)
+
+
+def test_a_deeply_nested_user_theme_falls_back_with_a_warning(tmp_path: Path):
+    (tmp_path / "deep.toml").write_text("a = " + "[" * 100_000 + "]" * 100_000 + "\n")
+    theme, warnings = get_theme("deep", tmp_path)
+    assert theme.name != "deep" and any("nested too deeply" in w for w in warnings)
