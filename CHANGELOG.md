@@ -36,7 +36,6 @@ The first release.
 
 ### Known limits
 
-- Not yet tested on Wayland.
 - The "still running" prompt and the finished-command notification watch the program in the
   foreground of each pane, so they do not see background jobs, and cannot tell whether a
   command succeeded.
