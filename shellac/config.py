@@ -321,6 +321,12 @@ def load_config(path: Path | None = None) -> LoadResult:
             warnings=[f"{path}: invalid TOML ({exc}); using defaults"],
             path=path,
         )
+    except UnicodeDecodeError:
+        return LoadResult(
+            config=Config(),
+            warnings=[f"{path}: not valid UTF-8; using defaults"],
+            path=path,
+        )
     except OSError as exc:
         return LoadResult(
             config=Config(),

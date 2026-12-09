@@ -91,6 +91,8 @@ def load_theme_file(path: Path) -> Theme:
     try:
         with path.open("rb") as fh:
             data = tomllib.load(fh)
+    except UnicodeDecodeError as exc:
+        raise ThemeError(f"{path}: not valid UTF-8") from exc
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise ThemeError(f"{path}: {exc}") from exc
     try:

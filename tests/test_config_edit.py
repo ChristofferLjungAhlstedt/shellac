@@ -54,3 +54,12 @@ def test_a_table_left_empty_is_removed():
     out = apply_setting_changes(text, {("appearance", "theme"): None})
     assert out == "# top\n\n[sidebar]\nwidth = 300\n"
     assert apply_setting_changes("[tabs]\nautohide = false\n", {("tabs", "autohide"): None}) == ""
+
+
+def test_saving_into_a_file_that_is_not_utf8_reports_instead_of_raising(tmp_path):
+    path = tmp_path / "config.toml"
+    original = b'theme = "Ros\xe9"\n'
+    path.write_bytes(original)
+    error = save_setting_changes(path, {("tabs", "autohide"): False})
+    assert error is not None and "UTF-8" in error
+    assert path.read_bytes() == original
