@@ -5,6 +5,8 @@ All notable changes to Shellac are listed here. The format follows
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the config
 or workspace format; such changes are listed under **Changed**.
 
+## [Unreleased]
+
 ## [0.1.0] - 2026-12-09
 
 The first release.
@@ -46,4 +48,5 @@ The first release.
   foreground of each pane, so they do not see background jobs, and cannot tell whether a
   command succeeded.
 
+[Unreleased]: https://github.com/ChristofferLjungAhlstedt/shellac/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/ChristofferLjungAhlstedt/shellac/releases/tag/v0.1.0

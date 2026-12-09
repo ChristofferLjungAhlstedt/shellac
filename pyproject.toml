@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "shellac"
-version = "0.1.0"
+version = "0.1.1.dev0"
 description = "A good-looking Linux terminal emulator with fast pane splitting and a file tree sidebar (GTK4, libadwaita, VTE)"
 readme = "README.md"
 license = "GPL-3.0-or-later"
