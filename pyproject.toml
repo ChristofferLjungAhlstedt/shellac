@@ -8,7 +8,11 @@ version = "0.1.0"
 description = "A good-looking Linux terminal emulator with fast pane splitting and a file tree sidebar (GTK4, libadwaita, VTE)"
 readme = "README.md"
 license = "GPL-3.0-or-later"
-license-files = ["LICENSE"]
+license-files = [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "shellac/resources/icons/hicolor/scalable/mimetypes/LICENSE-material-icon-theme.txt",
+]
 authors = [{ name = "Christoffer Ljung Ahlstedt" }]
 requires-python = ">=3.11"
 # PyGObject is deliberately not listed: it must come from the distro
