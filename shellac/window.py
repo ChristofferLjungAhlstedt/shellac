@@ -977,6 +977,10 @@ class MainWindow(Adw.ApplicationWindow):
             what = f" ({busy} is running)" if busy else ""
             self.show_toast(f"Pane is busy{what}; not typing into it")
             return
+        if pane.has_pending_input():
+            # Typing "cd ...<Enter>" after a half-typed "sudo rm -rf /" would run both.
+            self.show_toast("The command line is not empty; press Ctrl+C or Enter first")
+            return
         if not typable(path):
             self.show_toast("That name contains control characters; not typing it")
             return

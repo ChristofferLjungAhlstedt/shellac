@@ -24,7 +24,12 @@ from .shell import (  # noqa: E402
     resolve_shell,
     resolve_working_directory,
 )
-from .terminal_actions import foreground_name, is_command_running, is_shell_idle  # noqa: E402
+from .terminal_actions import (  # noqa: E402
+    foreground_name,
+    input_pending,
+    is_command_running,
+    is_shell_idle,
+)
 from .theme import Theme  # noqa: E402
 
 log = logging.getLogger(__name__)
@@ -101,7 +106,10 @@ class TerminalPane:
             self.terminal.connect("child-exited", self._handle_child_exited),
             self.terminal.connect("window-title-changed", self._handle_title_changed),
             self.terminal.connect("notify::current-directory-uri", self._handle_title_changed),
+            # Everything sent to the shell (keys, pastes, our own typing) passes here.
+            self.terminal.connect("commit", self._handle_commit),
         ]
+        self._input_pending = False  # something typed on the command line, not yet run
         self._focus_controller: Gtk.EventControllerFocus | None = Gtk.EventControllerFocus()
         self._focus_handler = self._focus_controller.connect("enter", self._handle_focus_enter)
         self.terminal.add_controller(self._focus_controller)
@@ -503,6 +511,13 @@ class TerminalPane:
         if self._startup_cap:
             GLib.source_remove(self._startup_cap)
             self._startup_cap = 0
+
+    def _handle_commit(self, _terminal: Vte.Terminal, text: str, _size: int) -> None:
+        self._input_pending = input_pending(self._input_pending, text)
+
+    def has_pending_input(self) -> bool:
+        """Something typed on the command line that was not run yet (see input_pending)."""
+        return self._input_pending
 
     def send_text(self, text: str) -> None:
         """Type ``text`` into the terminal as if the user had. Callers check ``is_idle``."""
