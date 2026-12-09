@@ -45,8 +45,15 @@ def exec_command() -> list[str]:
     return [sys.executable, "-m", APP_NAME]
 
 
+def exec_value(command: list[str]) -> str:
+    """The ``Exec`` value as written in the file. On top of the quoting of each argument, the
+    spec wants ``%`` doubled (field codes) and backslashes doubled again (a string value)."""
+    line = " ".join(quote_exec(part) for part in command)
+    return line.replace("\\", "\\\\").replace("%", "%%")
+
+
 def desktop_entry(command: list[str]) -> str:
-    exec_line = " ".join(quote_exec(part) for part in command)
+    exec_line = exec_value(command)
     return f"""\
 [Desktop Entry]
 Type=Application
@@ -58,8 +65,12 @@ Exec={exec_line}
 Icon={APP_ID}
 Terminal=false
 StartupNotify=true
-Categories=System;TerminalEmulator;Utility;GTK;
+Categories=System;TerminalEmulator;GTK;
 Keywords=terminal;shell;console;command line;prompt;
+X-TerminalArgExec=-e
+X-TerminalArgDir=--working-directory
+X-TerminalArgTitle=--title
+X-TerminalArgHold=--hold
 """
 
 
