@@ -1,5 +1,5 @@
 """`shellac --workspace FOLDER`: opens that workspace instead of the last session, and a second
-launch reaches the window that is already running.
+launch reaches the running Shellac, which opens it in a new window (like Terminator).
 
 Run with: tools/ui-checks/run.sh tools/ui-checks/launch_workspace.py
 """
@@ -11,6 +11,7 @@ import sys
 from gi.repository import GLib
 
 from shellac.application import Application
+from shellac.launch import LaunchRequest
 from shellac.session import PaneState, SessionState, TabState
 from shellac.state import UiState, save_state
 from shellac.workspace import WORKSPACE_FILE
@@ -30,9 +31,14 @@ def check(label, ok, detail=""):
         fails.append(label)
 
 
-def tabs():
-    view = app.props.active_window._tab_view
-    return [app.props.active_window._containers[view.get_nth_page(i)] for i in range(view.get_n_pages())]
+def windows():
+    return app._main_windows()
+
+
+def tabs(window=None):
+    window = window or windows()[0]
+    view = window._tab_view
+    return [window._containers[view.get_nth_page(i)] for i in range(view.get_n_pages())]
 
 
 def write(folder, text):
@@ -45,14 +51,16 @@ def write(folder, text):
 write(ONE, '[[tab]]\nsplit = "right"\n[[tab.pane]]\ndir = "api"\n[[tab.pane]]\n')
 write(TWO, '[[tab]]\n[[tab.pane]]\n\n[[tab]]\ndir = "api"\n')
 session = SessionState(tuple(TabState(PaneState(HOME)) for _ in range(3)))
-save_state(UiState(session=session))
+save_state(UiState(windows=[session]))
 
 app = Application()
 app.hold()
 
 
 def a1():
+    state["first"] = windows()[0]
     found = tabs()
+    check("one window", len(windows()) == 1, str(len(windows())))
     check("the saved session is not restored", len(found) == 1, str(len(found)))
     if found:
         check("and no empty tab is left behind", len(found[0].panes()) == 2, str(len(found[0].panes())))
@@ -73,7 +81,12 @@ def a2():
         proc.kill()
         code = None
     check("the second launch exits at once", code == 0, str(code))
-    check("and its workspace opened here", len(tabs()) == 3, str(len(tabs())))
+    found = windows()
+    check("and its workspace opened in a new window", len(found) == 2, str(len(found)))
+    if len(found) == 2:
+        new = next(w for w in found if w is not state["first"])
+        check("with the workspace's two tabs", len(tabs(new)) == 2, str(len(tabs(new))))
+        check("the first window is unchanged", len(tabs(state["first"])) == 1)
     subprocess.run(["import", "-window", "root", f"{SHOT}/launch_workspace.png"], check=False)
     # Arguments that cannot work are refused before any window opens.
     for argument, wanted in ((f"{HOME}/nowhere", "not a folder"), (HOME, WORKSPACE_FILE)):
@@ -106,5 +119,5 @@ def run():
 
 
 GLib.timeout_add(2500, run)
-app.run([sys.argv[0], "--workspace", ONE])
+app.run([sys.argv[0], "--launch", LaunchRequest(cwd=HOME, workspace=ONE).to_json()])
 print("RESULT", "ALL PASSED" if not fails else fails, flush=True)

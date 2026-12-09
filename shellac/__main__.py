@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 from pathlib import Path
 
 from . import APP_NAME, __version__
+from .launch import add_launch_arguments, request_from_args
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -34,9 +36,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--workspace",
         metavar="FOLDER",
-        help="open the workspace (.shellac.toml) of FOLDER instead of restoring the last session",
+        help="open the workspace (.shellac.toml) of FOLDER in a new window",
     )
     parser.add_argument("--debug", action="store_true", help="enable debug logging")
+    add_launch_arguments(parser)  # Terminator's -e, -x, --working-directory, -T, -H, ...
     return parser
 
 
@@ -89,6 +92,11 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"{APP_NAME}: --workspace {problem}\n")
             return 2
 
+    request, problem = request_from_args(args, os.getcwd(), workspace)
+    if request is None:
+        sys.stderr.write(f"{APP_NAME}: {problem}\n")
+        return 2
+
     logging.basicConfig(
         level=logging.DEBUG if args.debug else logging.INFO,
         format="%(name)s: %(levelname)s: %(message)s",
@@ -100,9 +108,9 @@ def main(argv: list[str] | None = None) -> int:
     _quiet_known_warnings()
 
     app = Application(config_file=args.config)
-    # Hand GTK only the program name (and the workspace, which a running Shellac receives):
-    # our own flags are already parsed above.
-    return app.run([sys.argv[0], *(["--workspace", workspace] if workspace else [])])
+    # Hand GTK only the program name and the request: our own flags are already parsed above.
+    # A Shellac that is already running receives the request (and opens the window) instead.
+    return app.run([sys.argv[0], "--launch", request.to_json()])
 
 
 if __name__ == "__main__":

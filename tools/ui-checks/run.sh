@@ -38,8 +38,10 @@ skip_shots() {
   echo "screenshots skipped: $1"
 }
 
-cd "$root"
-filter() { grep -v "^$\|EGL\|dbus\|CRITICAL" || true; }
+# Start from the scratch home, like a launch from the menu: a start from any other folder is an
+# "Open Terminal Here" and opens a window there instead of restoring the session (launch.py).
+cd "$HOME"
+filter() { grep -v "^$\|EGL\|dbus\|CRITICAL\|libpng error\|qt\.qpa\.services" || true; }
 if command -v xvfb-run >/dev/null; then
   command -v import >/dev/null || skip_shots "ImageMagick (import) is not installed"
   export GDK_BACKEND=x11

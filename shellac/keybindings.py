@@ -15,6 +15,7 @@ DEFAULT_KEYBINDINGS: dict[str, str] = {
     "split_right": "<Ctrl><Shift>e",
     "close_pane": "<Ctrl><Shift>w",
     "new_tab": "<Ctrl><Shift>t",
+    "new_window": "<Ctrl><Shift>i",
     "toggle_sidebar": "<Ctrl><Shift>b",
     "focus_sidebar": "<Ctrl><Alt>b",
     "zoom_pane": "<Ctrl><Shift>z",
