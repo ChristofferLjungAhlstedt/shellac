@@ -73,6 +73,7 @@ IMPLEMENTED_ACTIONS = (
     "zoom_reset",
     "command_palette",
     "settings",
+    "workspaces",
 )
 ACTION_TARGETS: dict[str, str] = {name: f"win.{name}" for name in IMPLEMENTED_ACTIONS}
 

@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from shellac.state import UiState, load_state, save_state, state_path
+from shellac.workspace import MAX_RECENT
 
 
 def test_missing_file_means_no_state(tmp_path: Path):
@@ -100,3 +101,18 @@ def test_damaged_trusted_workspaces_are_dropped(tmp_path: Path):
     assert load_state(path).trusted_workspaces == {"/ok": "c" * 64}
     path.write_text(json.dumps({"trusted_workspaces": ["nope"]}))
     assert load_state(path).trusted_workspaces == {}
+
+
+def test_recent_workspaces_round_trip_are_validated_and_capped(tmp_path: Path):
+    path = tmp_path / "state.json"
+    assert save_state(UiState(recent_workspaces=["/p", "/q"]), path)
+    assert load_state(path).recent_workspaces == ["/p", "/q"]
+
+    path.write_text(json.dumps({"recent_workspaces": ["/a", 3, "/a", "", "/b"]}))
+    assert load_state(path).recent_workspaces == ["/a", "/b"]
+    path.write_text(json.dumps({"recent_workspaces": {"/a": 1}}))
+    assert load_state(path) == UiState()
+
+    many = [f"/r{n}" for n in range(MAX_RECENT + 5)]
+    assert save_state(UiState(recent_workspaces=many), path)
+    assert load_state(path).recent_workspaces == many[:MAX_RECENT]

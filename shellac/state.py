@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import APP_NAME
 from .session import SessionState, session_from_data, session_to_data
-from .workspace import MAX_TRUSTED
+from .workspace import MAX_RECENT, MAX_TRUSTED
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +43,7 @@ class UiState:
     session: SessionState | None = None  # tabs and layouts to reopen (see session.py)
     # workspace folder -> fingerprint of the commands you chose to always run (workspace.py)
     trusted_workspaces: dict[str, str] = field(default_factory=dict)
+    recent_workspaces: list[str] = field(default_factory=list)  # folders, most recent first
 
 
 def state_path() -> Path:
@@ -77,7 +78,18 @@ def load_state(path: Path | None = None) -> UiState:
         theme_basis=_text(appearance.get("theme_basis")),
         session=session_from_data(data.get("session")),
         trusted_workspaces=_trusted(data.get("trusted_workspaces")),
+        recent_workspaces=_recent(data.get("recent_workspaces")),
     )
+
+
+def _recent(value: object) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    found: list[str] = []
+    for item in value:
+        if isinstance(item, str) and item and item not in found:
+            found.append(item)
+    return found[:MAX_RECENT]
 
 
 def _trusted(value: object) -> dict[str, str]:
@@ -126,6 +138,8 @@ def save_state(state: UiState, path: Path | None = None) -> bool:
         document["session"] = session_to_data(state.session)
     if state.trusted_workspaces:
         document["trusted_workspaces"] = state.trusted_workspaces
+    if state.recent_workspaces:
+        document["recent_workspaces"] = state.recent_workspaces[:MAX_RECENT]
     temporary = path.with_suffix(".json.tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

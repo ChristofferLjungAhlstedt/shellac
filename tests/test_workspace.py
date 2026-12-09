@@ -5,6 +5,7 @@ from shellac.session import PaneState, SplitState, TabState, panes_of
 from shellac.workspace import (
     HEADER,
     MAX_COMMANDS_SHOWN,
+    MAX_RECENT,
     MAX_TRUSTED,
     WORKSPACE_FILE,
     PaneValues,
@@ -18,8 +19,10 @@ from shellac.workspace import (
     parse_workspace,
     resolve_workspace_argument,
     trust_status,
+    with_recent,
     with_trust,
     workspace_file,
+    workspace_label,
     workspace_to_toml,
 )
 
@@ -467,3 +470,25 @@ def test_workspace_argument_explains_what_is_wrong(tmp_path: Path):
     assert folder is None and "not a folder" in (error or "")
     folder, error = resolve_workspace_argument(str(tmp_path))
     assert folder is None and WORKSPACE_FILE in (error or "")
+
+
+def test_with_recent_moves_to_front_without_duplicates_and_caps(tmp_path: Path):
+    a, b, c = (str(tmp_path / name) for name in "abc")
+    assert with_recent([], a) == [a]
+    assert with_recent([a, b, c], c) == [c, a, b]
+    many = [str(tmp_path / f"w{n}") for n in range(MAX_RECENT)]
+    assert with_recent(many, a) == [a, *many[: MAX_RECENT - 1]]
+
+
+def test_with_recent_uses_the_trust_key(tmp_path: Path):
+    (tmp_path / "real").mkdir()
+    (tmp_path / "link").symlink_to(tmp_path / "real")
+    real = str(tmp_path / "real")
+    assert with_recent([real], str(tmp_path / "link")) == [real]
+
+
+def test_workspace_label_shortens_home(monkeypatch):
+    monkeypatch.setenv("HOME", "/home/me")
+    assert workspace_label("/home/me/Code/shellac") == ("shellac", "~/Code/shellac")
+    assert workspace_label("/home/meow/x") == ("x", "/home/meow/x")
+    assert workspace_label("/srv/app/") == ("app", "/srv/app/")
