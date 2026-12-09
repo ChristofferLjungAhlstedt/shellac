@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -145,3 +146,39 @@ def test_outside_a_repository(tmp_path: Path):
 
 def test_missing_directory_is_not_an_error(tmp_path: Path):
     assert load_git_info(str(tmp_path / "missing")) is None
+
+
+def _repository(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    run(repo, "init", "-q")
+    (repo / ".gitattributes").write_text("*.txt filter=evil\n")
+    (repo / "f.txt").write_text("a\n")
+    run(repo, "add", ".")
+    run(repo, "commit", "-qm", "first")
+    return repo
+
+
+@needs_git
+def test_status_does_not_run_the_repositorys_fsmonitor(tmp_path: Path):
+    # A downloaded repository's .git/config must not run anything when the sidebar shows it.
+    repo = _repository(tmp_path)
+    marker = tmp_path / "FSMONITOR_RAN"
+    run(repo, "config", "core.fsmonitor", f"touch {marker}; false")
+    assert load_git_info(str(repo)) is not None
+    assert not marker.exists()
+
+
+@needs_git
+def test_status_does_not_run_the_repositorys_clean_filters(tmp_path: Path):
+    repo = _repository(tmp_path)
+    marker = tmp_path / "FILTER_RAN"
+    # A dotted filter name too: the name is everything between "filter." and the last dot.
+    run(repo, "config", "filter.evil.clean", f"touch {marker}; cat")
+    run(repo, "config", "filter.evil.process", f"touch {marker}")
+    run(repo, "config", "filter.a.b.clean", f"touch {marker}; cat")
+    stat = (repo / "f.txt").stat()
+    os.utime(repo / "f.txt", ns=(stat.st_atime_ns, stat.st_mtime_ns + 2_000_000_000))
+    info = load_git_info(str(repo))
+    assert info is not None
+    assert not marker.exists()
