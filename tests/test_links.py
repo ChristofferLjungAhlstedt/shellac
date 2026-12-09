@@ -33,3 +33,12 @@ def test_only_safe_schemes_open():
         assert is_openable(uri), uri
     for uri in ("javascript:alert(1)", "ssh://host", "x-scheme://thing", "data:text/html,x", ""):
         assert not is_openable(uri), uri
+
+
+def test_hidden_links_may_not_open_local_files():
+    # An OSC 8 link can show "https://docs…" and point at a script in the repository.
+    for uri in ("file:///home/me/repo/payload.desktop", "FILE:///x"):
+        assert is_openable(uri) and not is_openable(uri, hidden=True), uri
+    for uri in ("https://a.b", "mailto:a@b.c", "ftp://h/f"):
+        assert is_openable(uri, hidden=True), uri
+    assert not is_openable("javascript:alert(1)", hidden=True)

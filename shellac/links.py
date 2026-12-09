@@ -19,5 +19,13 @@ URL_PATTERN = (
 )
 
 
-def is_openable(uri: str) -> bool:
-    return urlparse(uri).scheme.lower() in OPENABLE_SCHEMES
+# An OSC 8 hyperlink hides its target behind any text ("https://docs…" can point at a script
+# or a .desktop file in the repository), so a hidden link may not open local files. A file://
+# URL written out in the output is visible and stays openable.
+HIDDEN_LINK_SCHEMES = OPENABLE_SCHEMES - {"file"}
+
+
+def is_openable(uri: str, *, hidden: bool = False) -> bool:
+    """Whether ``uri`` may be opened; ``hidden``: an OSC 8 link, whose target is not shown."""
+    allowed = HIDDEN_LINK_SCHEMES if hidden else OPENABLE_SCHEMES
+    return urlparse(uri).scheme.lower() in allowed

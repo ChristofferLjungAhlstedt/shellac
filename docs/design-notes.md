@@ -52,6 +52,9 @@ Where the spec was ambiguous, the simplest behavior was chosen:
   matched literally, not as a regular expression.
 - **URL clicking** only opens `http`, `https`, `ftp(s)`, `file` and `mailto`, also for OSC 8
   hyperlinks, so a program cannot make Ctrl+click launch an arbitrary protocol handler.
+  An OSC 8 hyperlink also may not open `file:` URIs: its target is hidden behind whatever
+  text the program prints, so output could show "https://docs…" and point at a script or a
+  `.desktop` file. A `file://` URL written out in the output is visible and still opens.
   A trailing `.` `,` `)` is not treated as part of the link, so a URL that itself ends in
   `)` loses it.
 - **Font zoom** is per pane by default; `zoom_scope = "window"` zooms every pane and new ones.
