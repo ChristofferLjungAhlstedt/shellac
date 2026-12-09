@@ -178,11 +178,12 @@ class TerminalPane:
         self.terminal.add_controller(self._raw)
 
     def uri_at(self, x: float, y: float) -> str | None:
+        """The link at a point that may be opened, if any (see ``links.is_openable``)."""
         link = self.terminal.check_hyperlink_at(x, y)
         if link:
-            return link
+            return link if is_openable(link, hidden=True) else None
         text, _tag = self.terminal.check_match_at(x, y)
-        return text or None
+        return text if text and is_openable(text) else None
 
     def _handle_raw_event(
         self, controller: Gtk.EventControllerLegacy, _event: Gdk.Event | None = None
@@ -230,7 +231,7 @@ class TerminalPane:
         if point is None:
             return
         uri = self.uri_at(*point)
-        if uri and is_openable(uri):
+        if uri:
             self.open_link(uri)
 
     def open_link(self, uri: str) -> None:
@@ -344,8 +345,7 @@ class TerminalPane:
     ) -> None:
         if not self._context_menu or self._closed:
             return
-        uri = self.uri_at(x, y)
-        self._menu_uri = uri if uri and is_openable(uri) else None
+        self._menu_uri = self.uri_at(x, y)
         self._close_popover()
         popover = self._build_popover(self._menu_uri)
         popover.set_parent(self.terminal)
