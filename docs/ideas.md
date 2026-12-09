@@ -49,4 +49,4 @@ being built; the rest are candidates, in no fixed order.
 
 - Window transparency and blur; per-project profiles (font, shell and theme per project).
 - Flatpak and `.deb` packages, which is the biggest step towards a finished product.
-- A CI workflow running pytest and ruff, tagged releases and a changelog.
+- A CI workflow running pytest and ruff (done), tagged releases and a changelog.

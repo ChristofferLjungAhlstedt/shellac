@@ -25,6 +25,11 @@ things are the way they are; this file explains how to work on them.
 Run the GUI checks after touching `window.py`, `application.py`, `settings_window.py`,
 `command_palette.py`, `terminal_pane.py` or `theme.py`.
 
+CI (`.github/workflows/ci.yml`) runs the unit tests on Python 3.11 and 3.14 and ruff on every
+pull request and push to `main`. It installs no GTK, so a test that imports `gi` fails there:
+keep logic in the GTK-free modules. Ruff is pinned in the workflow; bump it there and in your
+environment together. The GUI checks are not run in CI.
+
 ## Map of the code
 
 | Area | Files |
