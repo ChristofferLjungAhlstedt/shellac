@@ -6,6 +6,7 @@ from shellac.desktop import (
     DESKTOP_FILE,
     ICON_FILE,
     desktop_entry,
+    exec_value,
     install,
     quote_exec,
     uninstall,
@@ -55,3 +56,18 @@ def test_install_and_uninstall_round_trip(tmp_path: Path):
 def test_desktop_file_name_matches_the_application_id():
     # Wayland shells match a window to its launcher by this name.
     assert f"{APP_ID}.desktop" == DESKTOP_FILE
+
+
+def test_exec_doubles_percent_and_backslashes_for_the_file():
+    # A path with "%" or "\" must not become a field code or a broken string value.
+    assert exec_value(["/opt/100%/shellac"]) == "/opt/100%%/shellac"
+    assert exec_value(['/opt/a"b/shellac']) == '"/opt/a\\\\"b/shellac"'
+
+
+def test_entry_tells_the_desktop_how_to_pass_terminal_options():
+    # Read by xdg-terminal-exec and desktops to run a command or open a folder in Shellac.
+    entry = parse(desktop_entry(["/usr/bin/shellac"]))
+    assert entry["X-TerminalArgExec"] == "-e"
+    assert entry["X-TerminalArgDir"] == "--working-directory"
+    assert entry["X-TerminalArgTitle"] == "--title"
+    assert entry["X-TerminalArgHold"] == "--hold"
