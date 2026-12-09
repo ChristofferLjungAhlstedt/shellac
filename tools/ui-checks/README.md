@@ -17,6 +17,8 @@ fresh). `confirm_close.py` covers the "still running" confirmation for panes, ta
 using a real `sleep` in a pane; `finished_command.py` covers the tab marker and the desktop
 notification for a command that ends (notifications are captured, not delivered). `workspace.py` covers opening a workspace (with its confirmation), starting and updating one through its dialog and the sidebar
 menu, the title bar's recent-workspaces menu, with real commands running in real panes. `launch_workspace.py` covers `shellac --workspace`: a
-first launch skips the saved session, and a second process hands its folder to the running
-window. Each runs steps on a timer, so a step that needs time to settle (a file reload takes about
+first launch skips the saved session, and a second process hands its workspace to the
+running Shellac, which opens it in a new window. `default_terminal.py` covers Shellac as the default terminal: real second starts open
+new windows in their folder, `-e`/`-x`/`-H`/`-T`/`--new-tab`/`--working-directory`, New window,
+and a session of several windows. Each runs steps on a timer, so a step that needs time to settle (a file reload takes about
 250 ms) is given a longer delay. New checks are easiest to write by copying one of these.

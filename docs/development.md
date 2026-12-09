@@ -10,7 +10,7 @@ things are the way they are; this file explains how to work on them.
   unit tested: `pane_tree`, `config`, `config_edit`, `settings_schema`, `theme`, `keybindings`,
   `keybinding_edit`, `commands`, `state`, `file_tree_model`, `file_actions`, `git_status`,
   `links`, `session`, `close_confirm`, `command_watch`, `workspace`, `shell`, `terminal_actions`,
-  `desktop`, `file_icons`, `file_type_icons`.
+  `desktop`, `file_icons`, `file_type_icons`, `launch`.
 - Never block the GTK main loop (file system and git work run off the main thread).
 - Every user-visible setting lives in the config, with a default and a validated range or set
   of values (`config.ENUMS`, `config.RANGES`).
