@@ -129,11 +129,36 @@ def parse_status(output: bytes, root: str) -> GitInfo:
     return info
 
 
+# The sidebar runs git on its own in whatever folder a pane is in, which may be an unpacked
+# archive or a repository someone else prepared. Its .git/config can name commands that a plain
+# `git status` would run (core.fsmonitor, the clean filters of filter.<name>), so these are
+# switched off for every call. Reading the config to find the filter names runs nothing.
+_SAFE_CONFIG = ("-c", "core.fsmonitor=false")
+
+
+def _filter_overrides(directory: str) -> list[str]:
+    """``-c`` options that switch off every filter the repository's config defines."""
+    output = _git(directory, "config", "--null", "--get-regexp", r"^filter\.")
+    if not output:
+        return []
+    names = set()
+    for entry in output.split(b"\0"):
+        key = entry.split(b"\n", 1)[0].decode("utf-8", "replace")
+        name, _, _option = key[len("filter.") :].rpartition(".")
+        if name:
+            names.add(name)
+    overrides: list[str] = []
+    for name in sorted(names):
+        for option in ("clean=", "smudge=", "process=", "required=false"):
+            overrides += ["-c", f"filter.{name}.{option}"]
+    return overrides
+
+
 def _git(directory: str, *args: str) -> bytes | None:
     env = dict(os.environ, GIT_OPTIONAL_LOCKS="0", LC_ALL="C")  # never take the index lock
     try:
         done = subprocess.run(
-            ["git", "-C", directory, *args],
+            ["git", *_SAFE_CONFIG, "-C", directory, *args],
             capture_output=True,
             env=env,
             timeout=GIT_TIMEOUT_SECONDS,
@@ -160,8 +185,17 @@ def load_git_info(directory: str) -> GitInfo | None:
     root = repository_root(directory)
     if root is None:
         return None
+    # Submodules would run their own `git status`, with their own config: "dirty" still shows a
+    # submodule whose commit changed, without looking inside it.
     output = _git(
-        root, "status", "--porcelain=v1", "-z", "--ignored=traditional", "--untracked-files=normal"
+        root,
+        *_filter_overrides(root),
+        "status",
+        "--porcelain=v1",
+        "-z",
+        "--ignored=traditional",
+        "--untracked-files=normal",
+        "--ignore-submodules=dirty",
     )
     if output is None:
         return None
