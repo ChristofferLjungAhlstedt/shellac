@@ -11,6 +11,7 @@ from shellac.terminal_actions import (
     foreground_name,
     is_shell_idle,
     path_text,
+    typable,
 )
 
 
@@ -120,3 +121,12 @@ def test_idle_detection_with_a_closed_descriptor_is_false():
     os.close(w)
     assert is_shell_idle(r, 1234) is False
     assert foreground_name(r) is None
+
+
+def test_names_with_control_characters_are_not_typable():
+    # A hidden Ctrl+U (kill line) would let a folder name run a command once typed.
+    assert not typable("/tmp/x\x15touch PWNED #")
+    for char in ("\x03", "\x1b", "\r", "\x7f", "\x9b", "\x00"):
+        assert not typable(f"/tmp/a{char}b"), repr(char)
+    assert typable("/tmp/new\nline")  # stays inside the quotes; see the test above
+    assert typable("/home/me/Code/it's a ünïcode-folder 😀")

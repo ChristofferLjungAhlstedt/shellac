@@ -14,6 +14,17 @@ from collections.abc import Mapping
 FALLBACK_EDITORS = ("nano", "vim", "vi")
 
 
+def typable(path: str) -> bool:
+    """Whether ``path`` can be typed into a shell's line editor.
+
+    Quoting protects a path from the shell, not from the line editor that receives the
+    keystrokes first: a name with a hidden Ctrl+U, Ctrl+C or Escape in it would edit or run the
+    command line. Newlines are allowed (inside quotes the shell just continues the line); other
+    C0 and C1 control characters and DEL are not.
+    """
+    return not any((ord(c) < 0x20 and c != "\n") or 0x7F <= ord(c) <= 0x9F for c in path)
+
+
 def cd_command(path: str) -> str:
     """A ``cd`` line for the shell, safely quoted. ``--`` guards paths starting with ``-``."""
     return f"cd -- {shlex.quote(path)}\n"

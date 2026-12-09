@@ -36,7 +36,7 @@ from .session import SessionState, TabState, first_cwd, panes_of  # noqa: E402
 from .settings_window import SettingsWindow  # noqa: E402
 from .shell import resolve_working_directory  # noqa: E402
 from .state import MAX_WIDTH, MIN_WIDTH, load_state, save_state  # noqa: E402
-from .terminal_actions import cd_command, path_text  # noqa: E402
+from .terminal_actions import cd_command, path_text, typable  # noqa: E402
 from .terminal_pane import TerminalPane  # noqa: E402
 from .theme import Theme  # noqa: E402
 from .workspace import (  # noqa: E402
@@ -954,6 +954,9 @@ class MainWindow(Adw.ApplicationWindow):
             what = f" ({busy} is running)" if busy else ""
             self.show_toast(f"Pane is busy{what}; not typing into it")
             return
+        if not typable(path):
+            self.show_toast("That name contains control characters; not typing it")
+            return
         pane.send_text(cd_command(path))
 
     def _activate_file(self, path: str) -> None:
@@ -964,6 +967,9 @@ class MainWindow(Adw.ApplicationWindow):
         if plan.placement == "paste":
             pane = self._focused_pane()
             if pane is not None:
+                if not typable(path):
+                    self.show_toast("That name contains control characters; not typing it")
+                    return
                 pane.paste_text(path_text(path))
                 pane.grab_focus()
         elif plan.placement == "desktop":
