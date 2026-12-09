@@ -168,3 +168,11 @@ def test_link_activation_and_context_menu_options():
     assert result.config.general.context_menu is False
     bad = parse_config({"general": {"link_activation": "double"}})
     assert bad.config.general.link_activation == "click" and bad.warnings
+
+
+def test_a_file_that_is_not_utf8_falls_back_to_defaults(tmp_path: Path):
+    path = tmp_path / "config.toml"
+    path.write_bytes(b'theme = "Ros\xe9"\n')  # Latin-1, not UTF-8
+    result = load_config(path)
+    assert result.config == Config()
+    assert len(result.warnings) == 1 and "UTF-8" in result.warnings[0]

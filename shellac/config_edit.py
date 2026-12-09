@@ -171,6 +171,8 @@ def save_text_changes(path: Path, updater: Any) -> str | None:
         text = ""
     except OSError as exc:
         return f"cannot read {path.name}: {exc.strerror}"
+    except UnicodeDecodeError:
+        return f"{path.name} is not valid UTF-8; fix it in an editor first"
     updated = updater(text)
     if updated is None:
         return f"{path.name} has a layout I will not edit automatically; please edit it by hand"
