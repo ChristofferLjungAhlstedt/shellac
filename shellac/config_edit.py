@@ -12,7 +12,6 @@ edit the file by hand.
 from __future__ import annotations
 
 import contextlib
-import json
 import os
 import re
 import stat
@@ -26,6 +25,31 @@ _HEADER_RE = re.compile(r"^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*(#.*)?$")
 Value = bool | int | float | str | list[str]
 
 
+_TOML_ESCAPES = {
+    "\\": "\\\\",
+    '"': '\\"',
+    "\b": "\\b",
+    "\t": "\\t",
+    "\n": "\\n",
+    "\f": "\\f",
+    "\r": "\\r",
+}
+
+
+def toml_string(text: str) -> str:
+    """A TOML basic string. Unlike ``json.dumps``, characters outside the BMP (an emoji) are
+    written as they are: JSON's surrogate-pair escapes are not valid TOML."""
+    out = []
+    for char in text:
+        if char in _TOML_ESCAPES:
+            out.append(_TOML_ESCAPES[char])
+        elif ord(char) < 0x20 or ord(char) == 0x7F:
+            out.append(f"\\u{ord(char):04x}")
+        else:
+            out.append(char)
+    return '"' + "".join(out) + '"'
+
+
 def format_value(value: Value) -> str:
     """A TOML literal for ``value``."""
     if isinstance(value, bool):
@@ -36,8 +60,8 @@ def format_value(value: Value) -> str:
         text = repr(round(value, 6))
         return text if "." in text or "e" in text else text + ".0"
     if isinstance(value, str):
-        return json.dumps(value)
-    return "[" + ", ".join(json.dumps(item) for item in value) + "]"
+        return toml_string(value)
+    return "[" + ", ".join(toml_string(item) for item in value) + "]"
 
 
 def apply_table_changes(

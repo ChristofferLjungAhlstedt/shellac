@@ -91,3 +91,16 @@ def test_write_atomically_creates_a_new_file_and_its_folder(tmp_path):
     path = tmp_path / "new" / "config.toml"
     write_atomically(path, "x = 1\n")
     assert path.read_text() == "x = 1\n"
+
+
+def test_string_values_round_trip_through_toml_including_emoji_and_controls():
+    for value in ("echo 😀 {path}", 'a"b\\c', "tab\there\nnl\x7f\x01", "ünïcode"):
+        assert tomllib.loads(f"k = {format_value(value)}")["k"] == value, repr(value)
+    assert tomllib.loads(f"k = {format_value(['x😀', 'y'])}")["k"] == ["x😀", "y"]
+
+
+def test_saving_a_setting_with_an_emoji_works(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text("[sidebar]\n")
+    assert save_setting_changes(path, {("sidebar", "file_command"): "echo 😀 {path}"}) is None
+    assert tomllib.loads(path.read_text())["sidebar"]["file_command"] == "echo 😀 {path}"
