@@ -492,3 +492,8 @@ def test_workspace_label_shortens_home(monkeypatch):
     assert workspace_label("/home/me/Code/shellac") == ("shellac", "~/Code/shellac")
     assert workspace_label("/home/meow/x") == ("x", "/home/meow/x")
     assert workspace_label("/srv/app/") == ("app", "/srv/app/")
+
+
+def test_a_deeply_nested_workspace_file_is_an_error_not_a_crash(tmp_path: Path):
+    result = parse_workspace("a = " + "[" * 100_000 + "]" * 100_000 + "\n", str(tmp_path))
+    assert result.workspace is None and result.error == "nested too deeply"

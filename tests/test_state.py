@@ -116,3 +116,9 @@ def test_recent_workspaces_round_trip_are_validated_and_capped(tmp_path: Path):
     many = [f"/r{n}" for n in range(MAX_RECENT + 5)]
     assert save_state(UiState(recent_workspaces=many), path)
     assert load_state(path).recent_workspaces == many[:MAX_RECENT]
+
+
+def test_deeply_nested_state_is_ignored_not_raised(tmp_path: Path):
+    path = tmp_path / "state.json"
+    path.write_text("[" * 100_000 + "]" * 100_000)
+    assert load_state(path) == UiState()

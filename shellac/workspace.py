@@ -246,6 +246,8 @@ def parse_workspace(text: str, folder: str) -> WorkspaceResult:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
         return WorkspaceResult(None, error=str(exc))
+    except RecursionError:
+        return WorkspaceResult(None, error="nested too deeply")
     raw_tabs = data.get("tab")
     if not isinstance(raw_tabs, list) or not raw_tabs:
         return WorkspaceResult(None, error="no [[tab]] found")

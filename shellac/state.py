@@ -55,7 +55,7 @@ def load_state(path: Path | None = None) -> UiState:
     path = path or state_path()
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):  # nesting too deep
         return UiState()
     if not isinstance(data, dict):
         return UiState()

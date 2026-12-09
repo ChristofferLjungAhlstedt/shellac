@@ -315,6 +315,12 @@ def load_config(path: Path | None = None) -> LoadResult:
             data = tomllib.load(fh)
     except FileNotFoundError:
         return LoadResult(config=Config(), path=path)
+    except RecursionError:
+        return LoadResult(
+            config=Config(),
+            warnings=[f"{path}: nested too deeply; using defaults"],
+            path=path,
+        )
     except tomllib.TOMLDecodeError as exc:
         return LoadResult(
             config=Config(),

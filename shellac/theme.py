@@ -95,6 +95,8 @@ def load_theme_file(path: Path) -> Theme:
         raise ThemeError(f"{path}: not valid UTF-8") from exc
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise ThemeError(f"{path}: {exc}") from exc
+    except RecursionError as exc:
+        raise ThemeError(f"{path}: nested too deeply") from exc
     try:
         return parse_theme(path.stem, data)
     except ThemeError as exc:
