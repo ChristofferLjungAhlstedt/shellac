@@ -77,6 +77,18 @@ Where the spec was ambiguous, the simplest behavior was chosen:
   are watching. The tab marker is libadwaita's own "needs attention" indicator and is cleared
   when the tab is selected. If prompt marks (OSC 133) ever land in VTE, the exit status and exact
   start and end could replace the polling.
+- **Starting and windows** (`launch.py`, `application.py`). Shellac behaves like Terminator,
+  which its author used before: every start opens a new window in the folder it was started
+  from. That is what desktops rely on: KDE runs the default terminal in the target folder
+  (setting the process's working directory, with no option for non-Konsole terminals) and adds
+  `-e COMMAND`. One process holds every window (GApplication), so `__main__` parses the options
+  into a `LaunchRequest` and passes it as JSON; a later start hands it to the running process
+  and exits. The first start from home (or "/") is the menu or a shortcut and restores the
+  session; a start from any other folder is "Open Terminal Here" and opens just that window.
+  `-e` with one word runs through the user's shell, as Terminator users type
+  `-e "cmd | pipe"`; several words (KDE splits `-e vim file`) run as they are. The session
+  holds every window; closing one of several leaves it out, so a quick window opened from
+  Dolphin and closed last does not replace the main layout.
 - **Workspaces** (`workspace.py`, `.shellac.toml`). A workspace is parsed into the same
   `TabState`/`SplitState` types session restore uses, so one `replay` rebuilds both; the only
   addition is `PaneState.command`. The file format is nested `[[tab.pane]]` tables, which read

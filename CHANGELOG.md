@@ -24,7 +24,13 @@ The first release.
 - **Search** in the scrollback, **clickable links** and a **right-click menu**.
 - **Configurable file actions:** clicking a file can open your editor, run a command, run the
   file, paste its path or open it with the desktop, per extension.
-- **Session restore:** tabs, splits and working directories, plus window size and sidebar.
+- **Session restore:** windows, tabs, splits and working directories, plus window size and
+  sidebar.
+- **Usable as the default terminal**, behaving like Terminator: every start opens a new window
+  in the folder it was started from, so "Open Terminal Here" and apps that run in a terminal
+  work. Terminator's options `-e`, `-x`, `--working-directory`, `-T`, `-H`, `--new-tab`, `-m`
+  and `-f` are supported, and the menu entry tells the desktop how to pass them.
+- **New window** (`Ctrl+Shift+I`).
 - **Workspaces:** a `.shellac.toml` per project with tabs, splits and start-up commands, set
   up from the current tab in a dialog and opened from the sidebar, the recent-workspaces menu
   (`Ctrl+Alt+W`) or `shellac --workspace FOLDER`. Commands are confirmed before they run, or

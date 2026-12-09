@@ -108,6 +108,7 @@ at (for example `keybindings = { ... }` as an inline table) it asks you to edit 
 | `focus_left/right/up/down` | `<Ctrl><Alt>Arrow` | move focus |
 | `resize_left/right/up/down` | `<Ctrl><Shift><Alt>Arrow` | move the divider (the sidebar's when it has focus) |
 | `new_tab`, `next_tab`, `prev_tab` | `<Ctrl><Shift>t`, `<Ctrl>Page_Down`, `<Ctrl>Page_Up` | tabs |
+| `new_window` | `<Ctrl><Shift>i` | a new window in the focused pane's folder |
 | `goto_tab_1` ... `goto_tab_9` | `<Alt>1` ... `<Alt>9` | jump to a tab |
 | `copy`, `paste` | `<Ctrl><Shift>c`, `<Ctrl><Shift>v` | clipboard |
 | `search` | `<Ctrl><Shift>f` | search the scrollback |
@@ -167,15 +168,18 @@ stay in the file. If the file uses a layout the window will not guess at, such a
 
 ## Session restore
 
-With `restore_session = true` (the default) Shellac reopens the tabs, split layout, divider
-positions, zoomed pane, focused pane and selected tab of your last session. Each pane starts a
+With `restore_session = true` (the default) Shellac reopens the windows, tabs, split layout,
+divider positions, zoomed pane, focused pane and selected tab of your last session. This
+happens on the first start from your home folder (the menu, a shortcut); a start from another
+folder, or with options such as `-e`, opens just that window. Each pane starts a
 fresh shell in the directory it was in; running programs are **not** restarted, and scrollback
 is not kept. Panes that run a single command (an editor opened from the sidebar) are left out.
 A directory that no longer exists falls back to your home directory.
 
 The session is kept in `~/.local/state/shellac/state.json`, never in your config, and is
-saved when the window closes and whenever the sidebar is toggled or resized. When the last shell exits (you closed every tab),
-the session is cleared and the next start is a single fresh tab. Set `restore_session = false`
+saved when a window closes and whenever the sidebar is toggled or resized. Closing one of
+several windows leaves it out of the session; closing the last one keeps it. When the last
+shell exits (you closed every tab), the session is cleared and the next start is a single fresh tab. Set `restore_session = false`
 to always start fresh; the saved session is then discarded.
 
 ## Closing while something runs
@@ -273,9 +277,10 @@ for workspaces you trusted before; they are trusted again if you turn it back on
 a workspace with no commands never asks.
 
 **From the command line.** `shellac --workspace ~/projects/windlog` opens that project's
-workspace instead of restoring the last session (the argument is the folder or its
-`.shellac.toml`; relative paths work). If Shellac is already running, its window gets the
-workspace as new tabs instead of a second window opening. The same question about commands is
+workspace in a new window, instead of restoring the last session (the argument is the folder
+or its `.shellac.toml`; relative paths work). If Shellac is already running, the running
+Shellac opens that window; add `--new-tab` to get the workspace's tabs in the open window
+instead. The same question about commands is
 asked, unless you chose Always Run. Something that cannot work (no such folder, no file in it)
 is reported on the terminal and nothing opens. Use it as a launcher per project, for example a
 `windlog.desktop` file with `Exec=shellac --workspace /home/you/projects/windlog`.

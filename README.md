@@ -45,7 +45,12 @@ and live-reloaded TOML configuration, in a native desktop application.
 - **Configurable file actions.** Clicking a file can open your editor, run a command, run the
   file, paste its path or open it with the desktop, per extension if you like.
 - **Persistent window state.** Window size, sidebar visibility and sidebar width are restored on start.
-- **Session restore.** Reopens your tabs, splits and directories (not running programs).
+- **Your default terminal.** Every start opens a new window in the folder it was started
+  from, like Terminator, so Dolphin's "Open Terminal Here" and apps that run in a terminal
+  work. Terminator's options work too: `-e`, `-x`, `--working-directory`, `-T`, `-H`,
+  `--new-tab`. `Ctrl+Shift+I` opens a new window.
+- **Session restore.** Reopens your windows, tabs, splits and directories (not running
+  programs).
 - **Workspaces.** A `.shellac.toml` in a project folder opens your tabs, splits and start-up
   commands from the sidebar's folder menu; "Start a Workspace in This Folder…" sets one up from
   your current tab in a small dialog, and `shellac --workspace ~/proj` opens one from the
@@ -104,6 +109,26 @@ the entry does not show up in your application menu at once, log out and back in
 
 Then start it from the menu or run `shellac`.
 
+**Make it your default terminal** (KDE Plasma): System Settings → Default Applications →
+Terminal emulator → Shellac. Dolphin's "Open Terminal Here", `Ctrl+Alt+T` and apps that run in
+a terminal then open Shellac. On other desktops, `xdg-terminal-exec` reads the same menu entry.
+
+### Starting Shellac from the command line
+
+Each start opens a new window; the first start from your home folder restores the last
+session instead.
+
+| Command | Opens |
+| --- | --- |
+| `shellac` | a window in the current folder |
+| `shellac --working-directory DIR` | a window in `DIR` |
+| `shellac -e "htop"` | a window running `htop` (one word goes through your shell, so pipes work) |
+| `shellac -x vim notes.txt` | a window running `vim notes.txt` as it is, without a shell |
+| `shellac -H -e make` | the same, kept open after the command ends |
+| `shellac -T Logs` | a window with a fixed title |
+| `shellac --new-tab` | a tab in the open window instead of a new window |
+| `shellac --workspace ~/proj` | the workspace of `~/proj` in a new window |
+
 ### Update
 
 ```sh
@@ -134,6 +159,7 @@ Everything uses Ctrl+Shift or Ctrl+Alt, so nothing collides with your shell's sh
 | Move focus between panes | `Ctrl+Alt+Arrows` |
 | Resize the pane | `Ctrl+Shift+Alt+Arrows` |
 | New tab / next / previous | `Ctrl+Shift+T` / `Ctrl+PageDown` / `Ctrl+PageUp` |
+| New window | `Ctrl+Shift+I` |
 | Jump to tab 1 to 9 | `Alt+1` to `Alt+9` |
 | Copy / paste / select all | `Ctrl+Shift+C` / `Ctrl+Shift+V` / `Ctrl+Shift+A` |
 | Search the scrollback | `Ctrl+Shift+F` |
@@ -272,8 +298,10 @@ python3 -m shellac       # run from the checkout
 
 The configuration, theme, keybinding, pane-tree and file-tree model code does not import
 GTK, so it is covered by plain unit tests. The window and widgets are checked by hand and with
-scripted runs under Xvfb. If you installed Shellac with pipx, quit it first, because a second
-instance just raises the running one.
+scripted runs under Xvfb. If you installed Shellac with pipx, quit it first: a second start is
+handed to the Shellac that is already running, which opens the window instead. Or give the
+checkout its own session: `dbus-run-session -- env XDG_STATE_HOME=/tmp/shellac-test python3 -m
+shellac`.
 
 Design decisions, milestone history and testing notes are in
 [docs/design-notes.md](docs/design-notes.md). The project follows these rules: the pane layout
