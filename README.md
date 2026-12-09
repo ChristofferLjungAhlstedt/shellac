@@ -96,12 +96,15 @@ open an issue.
 
 **2. Install Shellac**
 
-From a clone of this repository:
+The latest release, from [Releases](https://github.com/ChristofferLjungAhlstedt/shellac/releases):
 
 ```sh
-pipx install --system-site-packages .
+pipx install --system-site-packages https://github.com/ChristofferLjungAhlstedt/shellac/releases/download/v0.1.0/shellac-0.1.0-py3-none-any.whl
 shellac --install-desktop      # adds the launcher and icon for your user, no root needed
 ```
+
+Or the newest development version, from a clone of this repository:
+`pipx install --system-site-packages .` in the clone, then `shellac --install-desktop`.
 
 `--system-site-packages` lets pipx's isolated environment see the distribution's `python3-gi`.
 `--install-desktop` is needed because pipx cannot install a menu entry or icon by itself. If
@@ -130,6 +133,8 @@ session instead.
 | `shellac --workspace ~/proj` | the workspace of `~/proj` in a new window |
 
 ### Update
+
+Run the install command again with the new release's wheel URL and `--force`, or in a clone:
 
 ```sh
 git pull
