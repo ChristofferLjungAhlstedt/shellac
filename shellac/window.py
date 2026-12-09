@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import os
 import time
 import weakref
@@ -25,6 +24,7 @@ from .command_watch import (  # noqa: E402
     notification_text,
 )
 from .config import Config  # noqa: E402
+from .config_edit import write_atomically  # noqa: E402
 from .file_actions import Problem, plan_file_action  # noqa: E402
 from .file_tree import FileTree, register_icons  # noqa: E402
 from .file_tree_model import Node  # noqa: E402
@@ -425,14 +425,9 @@ class MainWindow(Adw.ApplicationWindow):
         draft = make_draft(tab, folder, existing)
 
         def save(edited: TabState, edit_as_text: bool) -> None:
-            temporary = f"{path}.tmp"
             try:
-                with open(temporary, "w", encoding="utf-8") as handle:
-                    handle.write(workspace_to_toml(edited, folder))
-                os.replace(temporary, path)
+                write_atomically(Path(path), workspace_to_toml(edited, folder))
             except OSError as exc:
-                with contextlib.suppress(OSError):
-                    os.unlink(temporary)
                 self.show_toast(f"Cannot save {WORKSPACE_FILE}: {exc.strerror or exc}")
                 return
             self.show_toast(f"Saved {WORKSPACE_FILE}")

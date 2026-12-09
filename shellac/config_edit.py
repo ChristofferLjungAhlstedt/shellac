@@ -11,8 +11,11 @@ edit the file by hand.
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import re
+import stat
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
@@ -160,6 +163,26 @@ def _bracket_balance(line: str) -> int:
     return balance
 
 
+def write_atomically(path: Path, text: str) -> None:
+    """Replace the file at ``path`` with ``text`` in one step. Raises OSError.
+
+    A symlink is followed and its target rewritten, so a config kept in a dotfiles repository
+    (stow, chezmoi) stays linked. The file keeps its permissions.
+    """
+    target = path.resolve()
+    temporary = target.with_name(target.name + ".tmp")
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary.write_text(text, encoding="utf-8")
+        with contextlib.suppress(FileNotFoundError):
+            os.chmod(temporary, stat.S_IMODE(target.stat().st_mode))
+        temporary.replace(target)
+    except OSError:
+        with contextlib.suppress(OSError):
+            temporary.unlink()
+        raise
+
+
 def save_text_changes(path: Path, updater: Any) -> str | None:
     """Read ``path``, apply ``updater(text) -> new text | None`` and write it atomically.
 
@@ -176,11 +199,8 @@ def save_text_changes(path: Path, updater: Any) -> str | None:
     updated = updater(text)
     if updated is None:
         return f"{path.name} has a layout I will not edit automatically; please edit it by hand"
-    temporary = path.with_suffix(".toml.tmp")
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temporary.write_text(updated, encoding="utf-8")
-        temporary.replace(path)
+        write_atomically(path, updated)
     except OSError as exc:
         return f"cannot save {path.name}: {exc.strerror}"
     return None

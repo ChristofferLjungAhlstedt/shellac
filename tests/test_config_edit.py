@@ -1,6 +1,11 @@
 import tomllib
 
-from shellac.config_edit import apply_setting_changes, format_value, save_setting_changes
+from shellac.config_edit import (
+    apply_setting_changes,
+    format_value,
+    save_setting_changes,
+    write_atomically,
+)
 
 
 def test_format_value():
@@ -63,3 +68,26 @@ def test_saving_into_a_file_that_is_not_utf8_reports_instead_of_raising(tmp_path
     error = save_setting_changes(path, {("tabs", "autohide"): False})
     assert error is not None and "UTF-8" in error
     assert path.read_bytes() == original
+
+
+def test_saving_follows_a_symlinked_config_and_keeps_it_linked(tmp_path):
+    dotfiles = tmp_path / "dotfiles"
+    dotfiles.mkdir()
+    real = dotfiles / "config.toml"
+    real.write_text("[tabs]\nautohide = true\n")
+    real.chmod(0o600)
+    link = tmp_path / "cfg" / "config.toml"
+    link.parent.mkdir()
+    link.symlink_to(real)
+
+    assert save_setting_changes(link, {("tabs", "autohide"): False}) is None
+    assert link.is_symlink() and link.resolve() == real
+    assert tomllib.loads(real.read_text()) == {"tabs": {"autohide": False}}
+    assert real.stat().st_mode & 0o777 == 0o600
+    assert sorted(p.name for p in dotfiles.iterdir()) == ["config.toml"]  # no .tmp left behind
+
+
+def test_write_atomically_creates_a_new_file_and_its_folder(tmp_path):
+    path = tmp_path / "new" / "config.toml"
+    write_atomically(path, "x = 1\n")
+    assert path.read_text() == "x = 1\n"
