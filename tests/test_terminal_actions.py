@@ -9,6 +9,7 @@ from shellac.terminal_actions import (
     cd_command,
     editor_argv,
     foreground_name,
+    input_pending,
     is_shell_idle,
     path_text,
     typable,
@@ -130,3 +131,23 @@ def test_names_with_control_characters_are_not_typable():
         assert not typable(f"/tmp/a{char}b"), repr(char)
     assert typable("/tmp/new\nline")  # stays inside the quotes; see the test above
     assert typable("/home/me/Code/it's a ünïcode-folder 😀")
+
+
+def test_input_pending_follows_what_is_on_the_command_line():
+    def after(*sent: str, pending: bool = False) -> bool:
+        for text in sent:
+            pending = input_pending(pending, text)
+        return pending
+
+    assert not after()
+    assert after("sudo rm -rf / ")  # typed, not run: a cd must not be added to it
+    assert not after("ls", "\r")  # Enter runs it
+    assert not after("sudo rm -rf /", "\x03")  # Ctrl+C clears the line
+    assert after("ls\r", "vim")  # the next command is already being typed
+    assert after("a", "\x7f")  # typed and deleted still counts, to be safe
+    assert after("\x1b[A")  # a command recalled from history
+    assert not after("\x1b[I", "\x1b[O")  # focus reports are not typing
+    assert not after("cd -- '/tmp'\n")  # Shellac's own cd ends with Enter
+    assert after("'/tmp/a b' ")  # a pasted path waits for the rest of the command
+    # A bracketed paste: the shell does not run the pasted newline.
+    assert after("\x1b[200~rm -rf /\n\x1b[201~")

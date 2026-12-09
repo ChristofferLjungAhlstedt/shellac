@@ -25,6 +25,28 @@ def typable(path: str) -> bool:
     return not any((ord(c) < 0x20 and c != "\n") or 0x7F <= ord(c) <= 0x9F for c in path)
 
 
+# Focus reports ("ESC[I" / "ESC[O") are sent when a program turned them on; they are not typing.
+_FOCUS_REPORTS = ("\x1b[I", "\x1b[O")
+
+
+def input_pending(pending: bool, sent: str) -> bool:
+    """Whether the command line holds something typed, after ``sent`` went to the shell.
+
+    Opening a folder from the sidebar types ``cd`` and Enter into the shell: with something
+    already on the line ("sudo rm -rf / " typed but not run) that would be run along with it.
+    Everything after the last Enter (CR or LF) or Ctrl+C counts as typed, so this errs on the
+    safe side: text typed and deleted again, or a command recalled with the arrow keys, still
+    counts until Enter or Ctrl+C. A bracketed paste ends in "ESC[201~", so a pasted newline
+    (which the shell does not run) leaves the line pending, as it should.
+    """
+    for report in _FOCUS_REPORTS:
+        sent = sent.replace(report, "")
+    cut = max(sent.rfind("\r"), sent.rfind("\n"), sent.rfind("\x03"))
+    if cut >= 0:
+        return bool(sent[cut + 1 :])
+    return pending or bool(sent)
+
+
 def cd_command(path: str) -> str:
     """A ``cd`` line for the shell, safely quoted. ``--`` guards paths starting with ``-``."""
     return f"cd -- {shlex.quote(path)}\n"
