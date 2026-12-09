@@ -280,7 +280,7 @@ Design decisions, milestone history and testing notes are in
 is a plain data structure kept separate from GTK, nothing blocks the GTK main loop, every
 user-visible setting is in the config file, and code is type-hinted and ruff-clean.
 
-Known limits: not yet tested on Wayland. The "something is still running" prompt and the
+Known limits: the "something is still running" prompt and the
 finished-command notifications watch the program in the foreground of each pane, so they do
 not see background jobs or a shell started inside a pane, and a notification cannot tell
 whether a command succeeded.

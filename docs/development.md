@@ -81,7 +81,8 @@ entries if needed), a row in `settings_schema.py` if it belongs in the window, a
 
 ## Known limitations and open items
 
-- Not tested on Wayland; the GUI checks run on X11 only.
+- Used daily on KDE Plasma's Wayland session. The GUI checks run under Xvfb (X11), or under a
+  headless `kwin_wayland` when Xvfb is missing (see below).
 - A right-click menu click is also forwarded to programs that use mouse reporting (VTE has no
   getter for that mode).
 - `APP_ID` (`io.github.shellac.Shellac`) is a placeholder until the repository's final home

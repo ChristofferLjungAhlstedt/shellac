@@ -115,7 +115,7 @@ Where the spec was ambiguous, the simplest behavior was chosen:
 ## Testing
 
 Automated checks ran with GTK 4.14, libadwaita 1.5, VTE 0.76 and Python 3.12 under Xvfb;
-daily use is on Kubuntu 26.04 with Python 3.14. Not yet tested on Wayland.
+daily use is on Kubuntu 26.04 with Python 3.14, in a KDE Plasma Wayland session.
 
 ## Renamed from "paneterm"
 
