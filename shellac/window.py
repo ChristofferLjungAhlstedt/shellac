@@ -69,8 +69,14 @@ class MainWindow(Adw.ApplicationWindow):
         config: Config,
         theme: Theme,
         warnings: list[str] | None = None,
-        restore: bool = True,
+        *,
+        session: SessionState | None = None,
+        cwd: str | None = None,
+        argv: list[str] | None = None,
+        title: str | None = None,
     ) -> None:
+        """A window with ``session``'s tabs, or one tab in ``cwd`` running ``argv`` (the
+        shell when None). ``title``: a fixed window title (``shellac -T``)."""
         saved = load_state()  # remembered size wins over the config's first-launch default
         super().__init__(
             application=app,
@@ -98,6 +104,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._finished_ids: set[str] = set()  # desktop notifications still showing
         self._confirming_close = False  # a "still running" dialog is open
         self._close_confirmed = False  # the user agreed to close the window
+        self._closing = False  # in do_close_request: the session must leave this window out
+        self._fixed_title = title
 
         register_icons()
         self._state = saved
@@ -195,10 +203,10 @@ class MainWindow(Adw.ApplicationWindow):
         self.set_content(toolbar)
 
         self._setup_actions()
-        if not (
-            restore and config.general.restore_session and self._restore_session(saved.session)
-        ):
-            self.new_tab()
+        if not self._restore_session(session):
+            self.new_tab(cwd=cwd, argv=argv)
+        if title:
+            self.set_title(title)
 
         if warnings:
             # Shown once; the full list is in the log (FR-45).
@@ -278,6 +286,10 @@ class MainWindow(Adw.ApplicationWindow):
         self._focus_current()
         return GLib.SOURCE_REMOVE
 
+    def capture_session(self) -> SessionState | None:
+        """This window's tabs and layouts, for session restore."""
+        return self._capture_session()
+
     def _capture_session(self) -> SessionState | None:
         tabs = []
         selected = 0
@@ -315,13 +327,13 @@ class MainWindow(Adw.ApplicationWindow):
             return
         page.set_title(title or APP_TITLE)
         if page == self._tab_view.get_selected_page():
-            self.set_title(title or APP_TITLE)
+            self.set_title(self._fixed_title or title or APP_TITLE)
             self._schedule_follow()
 
     def _on_selected_page_changed(self, *_args: object) -> None:
         container = self._current_container()
         if container is not None:
-            self.set_title(container.title or APP_TITLE)
+            self.set_title(self._fixed_title or container.title or APP_TITLE)
             self._schedule_follow()
             self._clear_attention()
             container_pane = container.focused_pane
@@ -667,6 +679,13 @@ class MainWindow(Adw.ApplicationWindow):
         if view.get_n_pages() == 0:
             self.close()
 
+    def _new_window(self) -> None:
+        """Like Terminator's Ctrl+Shift+I: a new window in the focused pane's folder."""
+        pane = self._focused_pane()
+        app = self.get_application()
+        if app is not None and hasattr(app, "open_window"):
+            app.open_window(cwd=pane.current_directory() if pane is not None else None)
+
     def _select_tab_offset(self, offset: int) -> None:
         count = self._tab_view.get_n_pages()
         page = self._tab_view.get_selected_page()
@@ -713,6 +732,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._add_action("cycle_theme", lambda: self.get_application().cycle_theme())
         self._add_action("reload_config", lambda: self.get_application().reload_config())
         self._add_action("new_tab", self.new_tab)
+        self._add_action("new_window", self._new_window)
         self._add_action("next_tab", lambda: self._select_tab_offset(1))
         self._add_action("prev_tab", lambda: self._select_tab_offset(-1))
         for number in range(1, MAX_TAB_SHORTCUTS + 1):
@@ -868,9 +888,17 @@ class MainWindow(Adw.ApplicationWindow):
         state.sidebar_visible = self._sidebar_visible
         state.sidebar_width = self._sidebar_width
         state.window_maximized = self.is_maximized()
-        # No tabs (the last shell exited) clears it, so the next start is a fresh one.
+        # Every open window; no tabs anywhere (the last shell exited) clears it, so the next
+        # start is a fresh one. A window being closed is left out, unless it is the last one.
         restore = self._config.general.restore_session
-        state.session = self._capture_session() if restore else None
+        app = self.get_application()
+        if not restore:
+            state.windows = []
+        elif app is not None and hasattr(app, "capture_windows"):
+            state.windows = app.capture_windows(closing=self if self._closing else None)
+        else:
+            captured = self._capture_session()
+            state.windows = [captured] if captured is not None else []
         if not self.is_maximized() and not self.is_fullscreen():
             width, height = self.get_width(), self.get_height()
             if width > 0 and height > 0:
@@ -1024,6 +1052,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._follow_timer = self._poll_id = self._command_poll_id = 0
         if self._state_timer:
             GLib.source_remove(self._state_timer)
+        self._closing = True
         self._save_state()  # also remembers the window size
         if self._palette is not None:
             self._palette.destroy()

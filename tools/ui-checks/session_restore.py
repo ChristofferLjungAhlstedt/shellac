@@ -100,12 +100,12 @@ def b3():
     shot("built")
     win()._save_state()
     data = json.load(open(STATE))
-    check("session written to state.json", "session" in data and len(data["session"]["tabs"]) == 3)
-    check("selected tab saved", data["session"]["selected"] == 1, str(data["session"]["selected"]))
-    t2_data = data["session"]["tabs"][1]
+    check("session written to state.json", "windows" in data and len(data["windows"]) == 1 and len(data["windows"][0]["tabs"]) == 3)
+    check("selected tab saved", data["windows"][0]["selected"] == 1, str(data["windows"][0]["selected"]))
+    t2_data = data["windows"][0]["tabs"][1]
     panes = json.dumps(t2_data["layout"]).count("cwd")
     check("editor pane left out of tab 2", panes == 2, json.dumps(t2_data["layout"]))
-    check("zoom saved for tab 3", data["session"]["tabs"][2].get("zoomed") == 1)
+    check("zoom saved for tab 3", data["windows"][0]["tabs"][2].get("zoomed") == 1)
 
 
 def b4():
@@ -156,7 +156,7 @@ def r3():
     # Restore must not have lost the session: closing again re-saves the same thing.
     win()._save_state()
     data = json.load(open(STATE))
-    check("session survives a second save", len(data["session"]["tabs"]) == 3)
+    check("session survives a second save", len(data["windows"][0]["tabs"]) == 3)
     # Exit every shell: the session is cleared.
     for pane in [p for c in containers() for p in c.panes()]:
         pane.send_text("exit\n")
@@ -164,7 +164,7 @@ def r3():
 
 def r4():
     data = json.load(open(STATE))
-    check("clearing: no session after the last shell exits", "session" not in data, str(data.keys()))
+    check("clearing: no session after the last shell exits", "windows" not in data, str(data.keys()))
     app.release()
     GLib.idle_add(app.quit)
 

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-import os
 import time
 from pathlib import Path
 
@@ -26,6 +25,9 @@ from .config_edit import save_setting_changes  # noqa: E402
 from .file_tree import register_icons  # noqa: E402
 from .keybinding_edit import save_binding_changes  # noqa: E402
 from .keybindings import ACCELERATOR_ALIASES, all_bindings  # noqa: E402
+from .launch import LaunchRequest, plan_launch  # noqa: E402
+from .session import SessionState  # noqa: E402
+from .shell import resolve_shell  # noqa: E402
 from .state import load_state, save_state  # noqa: E402
 from .theme import (  # noqa: E402
     Theme,
@@ -60,6 +62,7 @@ IMPLEMENTED_ACTIONS = (
     "resize_up",
     "resize_down",
     "new_tab",
+    "new_window",
     "next_tab",
     "prev_tab",
     *(f"goto_tab_{n}" for n in range(1, 10)),
@@ -91,16 +94,16 @@ class Application(Adw.Application):
     def __init__(self, config_file: Path | None = None) -> None:
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self._config_file = config_file
-        # `shellac --workspace FOLDER`: also reaches an already running Shellac.
+        # What a start asks for (launch.py), as JSON from __main__. A start while Shellac is
+        # running reaches the running process this way, with its own folder and options.
         self.add_main_option(
-            "workspace",
+            "launch",
             0,
-            GLib.OptionFlags.NONE,
-            GLib.OptionArg.FILENAME,
-            "Open the workspace of FOLDER",
-            "FOLDER",
+            GLib.OptionFlags.HIDDEN,
+            GLib.OptionArg.STRING,
+            "Internal: the launch request",
+            "JSON",
         )
-        self._launch_workspace: str | None = None
 
         # Real values are set in do_startup, once Adwaita is initialised and the system
         # color scheme can be queried.
@@ -137,24 +140,93 @@ class Application(Adw.Application):
         self._watch_files()
 
     def do_command_line(self, command_line: Gio.ApplicationCommandLine) -> int:
-        value = command_line.get_options_dict().lookup_value("workspace", None)
-        if value is not None:
-            self._launch_workspace = os.fsdecode(value.get_bytestring())
-        self.activate()
+        value = command_line.get_options_dict().lookup_value("launch", None)
+        request = LaunchRequest.from_json(value.get_string()) if value is not None else None
+        if request is None:
+            request = LaunchRequest()
+        if not request.cwd:
+            request = dataclasses.replace(request, cwd=command_line.get_cwd() or "")
+        self.launch(request)
         return 0
 
     def do_activate(self) -> None:
-        folder, self._launch_workspace = self._launch_workspace, None
+        """Bring Shellac forward (a notification was clicked), or start it."""
         window = self.props.active_window
-        fresh = window is None
-        if window is None:
-            # A workspace given on the command line is what you want, not the last session.
-            window = MainWindow(
-                self, self.config, self.theme, self.warnings, restore=folder is None
-            )
+        if window is not None:
+            window.present()
+        else:
+            self.launch(LaunchRequest())
+
+    def _main_windows(self) -> list[MainWindow]:
+        return [w for w in self.get_windows() if isinstance(w, MainWindow)]
+
+    def launch(self, request: LaunchRequest) -> None:
+        """Open what a start of shellac asked for; see ``launch.plan_launch``."""
+        first = not self._main_windows()
+        plan = plan_launch(
+            request,
+            has_window=not first,
+            shell=resolve_shell(self.config.general.shell),
+            home=str(Path.home()),
+        )
+        if plan.kind == "restore":
+            sessions = load_state().windows if self.config.general.restore_session else []
+            windows = [self.open_window(session=s, warn=first) for s in sessions] or [
+                self.open_window(warn=first)
+            ]
+            for window in reversed(windows[1:]):
+                window.present()
+            windows[0].present()  # the window saved first is the one in front
+            return
+        if plan.kind == "tab":
+            active = self.props.active_window  # the settings window may be the active one
+            window = active if isinstance(active, MainWindow) else self._main_windows()[0]
+            window.new_tab(cwd=plan.cwd, argv=plan.argv)
+            window.present()
+            if request.workspace:
+                window.open_workspace(request.workspace)
+            return
+        window = self.open_window(cwd=plan.cwd, argv=plan.argv, title=request.title, warn=first)
+        if request.maximise:
+            window.maximize()
+        if request.fullscreen:
+            window.fullscreen()
         window.present()
-        if folder:
-            window.open_workspace(folder, replace_blank=fresh)
+        if request.workspace:
+            window.open_workspace(request.workspace, replace_blank=True)
+
+    def open_window(
+        self,
+        *,
+        session: SessionState | None = None,
+        cwd: str | None = None,
+        argv: list[str] | None = None,
+        title: str | None = None,
+        warn: bool = False,
+    ) -> MainWindow:
+        """A new window: ``session``'s tabs, or one tab in ``cwd`` running ``argv``."""
+        window = MainWindow(
+            self,
+            self.config,
+            self.theme,
+            self.warnings if warn else None,
+            session=session,
+            cwd=cwd,
+            argv=argv,
+            title=title,
+        )
+        window.present()
+        return window
+
+    def capture_windows(self, closing: MainWindow | None = None) -> list[SessionState]:
+        """The session of every open window, for state.json. ``closing``, a window about to
+        close, is left out unless it is the last one: closing a second window must not
+        replace the session, while closing the last one keeps what it had."""
+        windows = self._main_windows()
+        if closing is not None and len(windows) > 1:
+            windows = [w for w in windows if w is not closing]
+        sessions = [w.capture_session() for w in windows]
+        return [s for s in sessions if s is not None]
 
     def do_shutdown(self) -> None:
         if self._reload_source:

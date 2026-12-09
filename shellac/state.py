@@ -29,6 +29,7 @@ MAX_WIDTH = 1000
 
 MIN_WINDOW_WIDTH, MAX_WINDOW_SIDE = 200, 10_000
 MIN_WINDOW_HEIGHT = 150
+MAX_WINDOWS = 16  # windows kept in the session
 
 
 @dataclass
@@ -40,7 +41,8 @@ class UiState:
     window_maximized: bool | None = None
     theme: str | None = None  # a theme picked at runtime (Ctrl+Shift+P), None: use the config
     theme_basis: str | None = None  # the config's theme settings when it was picked
-    session: SessionState | None = None  # tabs and layouts to reopen (see session.py)
+    # Tabs and layouts to reopen, one entry per window (see session.py).
+    windows: list[SessionState] = field(default_factory=list)
     # workspace folder -> fingerprint of the commands you chose to always run (workspace.py)
     trusted_workspaces: dict[str, str] = field(default_factory=dict)
     recent_workspaces: list[str] = field(default_factory=list)  # folders, most recent first
@@ -76,10 +78,18 @@ def load_state(path: Path | None = None) -> UiState:
         window_maximized=maximized if isinstance(maximized, bool) else None,
         theme=_text(appearance.get("theme")),
         theme_basis=_text(appearance.get("theme_basis")),
-        session=session_from_data(data.get("session")),
+        windows=_windows(data),
         trusted_workspaces=_trusted(data.get("trusted_workspaces")),
         recent_workspaces=_recent(data.get("recent_workspaces")),
     )
+
+
+def _windows(data: dict[str, object]) -> list[SessionState]:
+    raw = data.get("windows")
+    if not isinstance(raw, list):
+        raw = [data.get("session")]  # written by 0.1.0 development builds: one window
+    sessions = [session_from_data(item) for item in raw[:MAX_WINDOWS]]
+    return [session for session in sessions if session is not None]
 
 
 def _recent(value: object) -> list[str]:
@@ -134,8 +144,8 @@ def save_state(state: UiState, path: Path | None = None) -> bool:
         document["window"] = window
     if state.theme is not None:
         document["appearance"] = {"theme": state.theme, "theme_basis": state.theme_basis or ""}
-    if state.session is not None:
-        document["session"] = session_to_data(state.session)
+    if state.windows:
+        document["windows"] = [session_to_data(s) for s in state.windows[:MAX_WINDOWS]]
     if state.trusted_workspaces:
         document["trusted_workspaces"] = state.trusted_workspaces
     if state.recent_workspaces:

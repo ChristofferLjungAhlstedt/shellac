@@ -137,16 +137,24 @@ def test_session_round_trips_through_json():
 def test_state_file_round_trip_keeps_the_session(tmp_path: Path):
     path = tmp_path / "state.json"
     session = SessionState((capture_tab(sample_tree(), cwd_of),), selected=0)
-    assert save_state(UiState(sidebar_width=300, session=session), path)
+    other = SessionState((TabState(PaneState("/tmp")),), selected=0)
+    assert save_state(UiState(sidebar_width=300, windows=[session, other]), path)
     loaded = load_state(path)
-    assert loaded.session == session and loaded.sidebar_width == 300
+    assert loaded.windows == [session, other] and loaded.sidebar_width == 300
+
+
+def test_a_single_session_from_before_windows_is_read_as_one_window(tmp_path: Path):
+    path = tmp_path / "state.json"
+    session = SessionState((capture_tab(sample_tree(), cwd_of),), selected=0)
+    path.write_text(json.dumps({"session": session_to_data(session)}))
+    assert load_state(path).windows == [session]
 
 
 def test_state_without_a_session_stays_without_one(tmp_path: Path):
     path = tmp_path / "state.json"
     save_state(UiState(), path)
-    assert "session" not in json.loads(path.read_text())
-    assert load_state(path).session is None
+    assert "windows" not in json.loads(path.read_text())
+    assert load_state(path).windows == []
 
 
 def test_garbage_never_raises_and_gives_none():

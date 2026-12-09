@@ -33,6 +33,7 @@ COMMANDS: tuple[Command, ...] = (
     Command("resize_up", "Resize up", "Move the divider up", "Panes"),
     Command("resize_down", "Resize down", "Move the divider down", "Panes"),
     Command("new_tab", "New tab", "Open a new tab", "Tabs"),
+    Command("new_window", "New window", "Open a new window in this folder", "Tabs"),
     Command("next_tab", "Next tab", "Switch to the tab on the right", "Tabs"),
     Command("prev_tab", "Previous tab", "Switch to the tab on the left", "Tabs"),
     Command("zoom_in", "Zoom in", "Larger terminal text", "View"),
