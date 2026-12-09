@@ -88,6 +88,9 @@ entries if needed), a row in `settings_schema.py` if it belongs in the window, a
 ## Testing the GUI from a sandbox
 
 The checks in `tools/ui-checks/` use `xvfb-run`, `dbus-run-session`, `xdotool` and ImageMagick.
+Without `xvfb-run`, `run.sh` falls back to a headless `kwin_wayland --virtual`: checks that only
+call widget methods still run, but screenshots are skipped and `xdotool` key presses do not work.
+It uses the first `python3`/`python3.12` whose GTK bindings load, or `$PYTHON`.
 Screenshots are the quickest way to judge visual changes: crop and enlarge a region to inspect
 small details. Remember that a sandbox has a complete icon theme and a few fonts, so problems
 that depend on the user's desktop theme (missing icons, a font that is not installed) show up

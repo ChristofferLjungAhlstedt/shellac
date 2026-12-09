@@ -2,7 +2,9 @@
 
 Scripted checks that drive the real windows under a virtual display (Xvfb): they press keys with
 `xdotool`, call widget methods, assert on the application state and take screenshots. They are
-not part of `pytest` because they need a display stack.
+not part of `pytest` because they need a display stack. Without `xvfb-run`, `run.sh` uses a
+headless `kwin_wayland` instead, with no screenshots or `xdotool` key presses (so
+`settings_window.py` and `palette_draft.py` need Xvfb).
 
     tools/ui-checks/run.sh tools/ui-checks/settings_window.py
 
@@ -14,7 +16,7 @@ processes on the same state directory to see what comes back (and that a cleared
 fresh). `confirm_close.py` covers the "still running" confirmation for panes, tabs and the window,
 using a real `sleep` in a pane; `finished_command.py` covers the tab marker and the desktop
 notification for a command that ends (notifications are captured, not delivered). `workspace.py` covers opening a workspace (with its confirmation), starting and updating one through its dialog and the sidebar
-menu, with real commands running in real panes. `launch_workspace.py` covers `shellac --workspace`: a
+menu, the title bar's recent-workspaces menu, with real commands running in real panes. `launch_workspace.py` covers `shellac --workspace`: a
 first launch skips the saved session, and a second process hands its folder to the running
 window. Each runs steps on a timer, so a step that needs time to settle (a file reload takes about
 250 ms) is given a longer delay. New checks are easiest to write by copying one of these.

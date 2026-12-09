@@ -1,4 +1,5 @@
-"""Workspaces (.shellac.toml): open with a confirmation, save, and the sidebar menu.
+"""Workspaces (.shellac.toml): open with a confirmation, save, the sidebar menu and the title
+bar's recent-workspaces menu.
 
 Run with: tools/ui-checks/run.sh tools/ui-checks/workspace.py
 Real shells run the commands: `echo RESULT$((6*7))` prints RESULT42, which only appears in
@@ -13,8 +14,9 @@ import types
 import gi
 
 gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
 gi.require_version("Vte", "3.91")
-from gi.repository import GLib, Gtk, Vte  # noqa: E402
+from gi.repository import Adw, GLib, Gtk, Vte  # noqa: E402
 
 from shellac.application import Application  # noqa: E402
 from shellac.pane_tree import Axis  # noqa: E402
@@ -25,6 +27,7 @@ from shellac.workspace import WORKSPACE_FILE, parse_workspace  # noqa: E402
 SHOT = os.environ["SHOTDIR"]
 BASE = os.environ["HOME"] + "/proj"
 OTHER = os.environ["HOME"] + "/plain"
+GONE = os.environ["HOME"] + "/gone"
 fails: list[str] = []
 app = Application()
 app.hold()
@@ -355,12 +358,59 @@ def d7():
     win()._config.general.allow_trusted_workspaces = True
 
 
+def action_rows():
+    return list(descendants(win()._workspace_button.get_popover(), Adw.ActionRow))
+
+
+def descendants(widget, kind):
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, kind):
+            yield child
+        yield from descendants(child, kind)
+        child = child.get_next_sibling()
+
+
+def e1():
+    # Recent workspaces: a workspace opened and then removed is left out of the menu.
+    os.makedirs(GONE, exist_ok=True)
+    with open(f"{GONE}/{WORKSPACE_FILE}", "w") as handle:
+        handle.write("[[tab]]\n")
+    win().open_workspace(GONE)
+    check("opening records it as recent", load_state().recent_workspaces[:1] == [real(GONE)],
+          str(load_state().recent_workspaces))
+    os.unlink(f"{GONE}/{WORKSPACE_FILE}")
+    win().activate_action("win.workspaces", None)
+
+
+def e2():
+    button = win()._workspace_button
+    check("the workspaces action opens the menu", button.get_active())
+    accels = app.get_accels_for_action("win.workspaces")
+    check("Ctrl+Alt+W is bound to it", "<Control><Alt>w" in accels, str(accels))
+    found = [(row.get_title(), row.get_subtitle()) for row in action_rows()]
+    check("recent workspaces, newest first", [t for t, _ in found] == ["plain", "proj"], str(found))
+    check("paths are shortened with ~", found[:1] == [("plain", "~/plain")], str(found))
+    check("a folder whose file is gone is left out", all(t != "gone" for t, _ in found))
+    shot("workspace_menu")
+    next(row for row in action_rows() if row.get_title() == "proj").emit("activated")
+
+
+def e3():
+    check("picking one closes the menu", not win()._workspace_button.get_active())
+    d = dialog()
+    check("and opens it (asking first: it runs commands)", d is not None and "API" in d.get_body())
+    if d is not None:
+        press("Cancel")
+
+
 state: dict = {}
 STEPS = [
     (a1, 800), (a2, 500), (a3, 600), (a4, 500), (a5, 3500), (a6, 500),
     (b1, 800), (b2, 800), (b3, 800), (b4, 800), (b5, 800), (b6, 1000),
     (c1, 800), (c2, 800), (c3, 300),
     (d1, 700), (d2, 400), (d3, 2500), (d4, 800), (d5, 500), (d6, 600), (d7, 500),
+    (e1, 800), (e2, 800), (e3, 300),
 ]
 idx = [0]
 

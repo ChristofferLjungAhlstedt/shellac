@@ -131,6 +131,29 @@ def with_trust(trusted: dict[str, str], folder: str, commands: list[str]) -> dic
     return result
 
 
+# -- recent workspaces ----------------------------------------------------------------------
+#
+# The title bar's menu lists the workspaces opened or saved lately, kept in the state file.
+
+MAX_RECENT = 10
+
+
+def with_recent(recent: list[str], folder: str) -> list[str]:
+    """``folder`` first, then the others in order, without duplicates, at most MAX_RECENT."""
+    key = trust_key(folder)
+    return [key, *(item for item in recent if item != key)][:MAX_RECENT]
+
+
+def workspace_label(folder: str) -> tuple[str, str]:
+    """Name and ``~``-shortened path for a workspace in a menu."""
+    name = os.path.basename(os.path.normpath(folder)) or folder
+    home = os.path.expanduser("~")
+    path = folder
+    if home != "/" and (folder == home or folder.startswith(home + os.sep)):
+        path = "~" + folder[len(home) :]
+    return name, path
+
+
 # -- reading --------------------------------------------------------------------------------
 
 

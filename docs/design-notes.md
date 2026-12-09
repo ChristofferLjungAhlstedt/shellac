@@ -78,8 +78,10 @@ Where the spec was ambiguous, the simplest behavior was chosen:
   `TabState`/`SplitState` types session restore uses, so one `replay` rebuilds both; the only
   addition is `PaneState.command`. The file format is nested `[[tab.pane]]` tables, which read
   like the layout and cover any split tree; more than two siblings are folded into equal binary
-  splits. It is opened only from the sidebar menu, not the palette, because every palette
-  command must have a default shortcut (and a workspace is tied to a folder anyway). Because
+  splits. It is opened from the sidebar menu, the command line or the title bar's
+  recent-workspaces popover (`win.workspaces`, the state file's `recent_workspaces`, keyed like
+  trust by the real path), not as rows in the palette, because every palette command must have
+  a default shortcut. Because
   the file can arrive with a cloned repository, opening one that would run commands always
   shows them and asks. "Always Run" stores the folder's real path and a SHA-256 of the commands
   (not the file, so editing a layout or a folder does not re-ask, but any command change

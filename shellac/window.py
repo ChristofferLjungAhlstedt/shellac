@@ -47,8 +47,10 @@ from .workspace import (  # noqa: E402
     make_draft,
     parse_workspace,
     trust_status,
+    with_recent,
     with_trust,
     workspace_file,
+    workspace_label,
     workspace_to_toml,
 )
 from .workspace_dialog import WorkspaceDialog  # noqa: E402
@@ -138,6 +140,9 @@ class MainWindow(Adw.ApplicationWindow):
         self._settings_button.set_action_name("win.settings")
         self._update_settings_tooltip()
         header.pack_end(self._settings_button)
+        self._workspace_button = self._make_workspace_button()
+        self._update_workspace_tooltip()
+        header.pack_end(self._workspace_button)
 
         self._toasts = Adw.ToastOverlay()
         self._toasts.set_child(self._tab_view)
@@ -219,6 +224,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._tab_bar.set_autohide(config.tabs.autohide)
         self._update_palette_tooltip()
         self._update_settings_tooltip()
+        self._update_workspace_tooltip()
         if self._palette is not None:
             self._palette.set_bindings(self._application_bindings())
         if self._settings is not None:
@@ -349,6 +355,7 @@ class MainWindow(Adw.ApplicationWindow):
         workspace = result.workspace
 
         def start() -> None:
+            self._remember_recent(folder)
             self._start_workspace(workspace, replace_blank=replace_blank)
             if result.warnings:
                 more = len(result.warnings) - 1
@@ -429,10 +436,74 @@ class MainWindow(Adw.ApplicationWindow):
                 self.show_toast(f"Cannot save {WORKSPACE_FILE}: {exc.strerror or exc}")
                 return
             self.show_toast(f"Saved {WORKSPACE_FILE}")
+            self._remember_recent(folder)
             if edit_as_text:
                 self._activate_file(path)
 
         WorkspaceDialog(folder, draft, save).present(self)
+
+    # -- recent workspaces (title bar menu, win.workspaces) ------------------------------------
+
+    def _remember_recent(self, folder: str) -> None:
+        """Put ``folder`` first in the recent-workspaces menu. Read-modify-write, like
+        ``_save_state``, so nothing else in the state file is overwritten."""
+        state = load_state()
+        state.recent_workspaces = with_recent(state.recent_workspaces, folder)
+        save_state(state)
+
+    def _make_workspace_button(self) -> Gtk.MenuButton:
+        button = Gtk.MenuButton()
+        # Fall back to a stock icon if the bundled one cannot be found (a stale install).
+        theme = Gtk.IconTheme.get_for_display(self.get_display())
+        has_own = theme.has_icon("shellac-workspace-symbolic")
+        button.set_icon_name("shellac-workspace-symbolic" if has_own else "folder-symbolic")
+        popover = Gtk.Popover()
+        popover.add_css_class("menu")
+        button.set_popover(popover)
+        button.connect("notify::active", self._on_workspace_button_active)
+        return button
+
+    def _on_workspace_button_active(self, button: Gtk.MenuButton, _param: object) -> None:
+        if button.get_active():
+            button.get_popover().set_child(self._workspace_list())
+
+    def _workspace_list(self) -> Gtk.Widget:
+        """The recent workspaces whose file still exists, rebuilt each time the menu opens."""
+        folders = [f for f in load_state().recent_workspaces if workspace_file(f)]
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        for side in ("top", "bottom", "start", "end"):
+            getattr(box, f"set_margin_{side}")(6)
+        heading = Gtk.Label(label="Workspaces", xalign=0)
+        heading.add_css_class("heading")
+        box.append(heading)
+        if not folders:
+            hint = Gtk.Label(
+                label="None yet. Right-click a folder in the sidebar\n"
+                "and choose Start a Workspace in This Folder…",
+                xalign=0,
+            )
+            hint.add_css_class("dim-label")
+            box.append(hint)
+            return box
+        listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        listbox.add_css_class("boxed-list")
+        for folder in folders:
+            name, path = workspace_label(folder)
+            row = Adw.ActionRow(title=name, subtitle=path, activatable=True)
+            row.set_tooltip_text(folder)
+            row.connect("activated", lambda _row, f=folder: self._open_recent_workspace(f))
+            listbox.append(row)
+        box.append(listbox)
+        return box
+
+    def _open_recent_workspace(self, folder: str) -> None:
+        self._workspace_button.popdown()
+        self.open_workspace(folder)
+
+    def _update_workspace_tooltip(self) -> None:
+        accels = self._application_bindings().get("workspaces", [])
+        shortcut = f" ({' + '.join(accelerator_tokens(accels[0]))})" if accels else ""
+        self._workspace_button.set_tooltip_text(f"Workspaces{shortcut}")
 
     def _ask(
         self,
@@ -635,6 +706,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._add_action("search", self.open_search)
         self._add_action("command_palette", self.open_palette)
         self._add_action("settings", self.open_settings)
+        self._add_action("workspaces", lambda: self._workspace_button.popup())
         self._add_action("zoom_in", lambda: self._zoom(+1))
         self._add_action("zoom_out", lambda: self._zoom(-1))
         self._add_action("zoom_reset", lambda: self._zoom(0))

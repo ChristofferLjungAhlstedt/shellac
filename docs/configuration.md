@@ -115,6 +115,7 @@ at (for example `keybindings = { ... }` as an inline table) it asks you to edit 
 | `cycle_theme`, `reload_config` | `<Ctrl><Shift>p`, `<Ctrl><Shift>r` | themes and config |
 | `command_palette` | `<Ctrl><Shift>space` | open the command palette |
 | `settings` | `<Ctrl>comma` | open the settings window |
+| `workspaces` | `<Ctrl><Alt>w` | open the recent-workspaces menu |
 | `toggle_sidebar`, `focus_sidebar` | `<Ctrl><Shift>b`, `<Ctrl><Alt>b` | sidebar |
 
 ## Sidebar file activation
@@ -278,6 +279,11 @@ workspace as new tabs instead of a second window opening. The same question abou
 asked, unless you chose Always Run. Something that cannot work (no such folder, no file in it)
 is reported on the terminal and nothing opens. Use it as a launcher per project, for example a
 `windlog.desktop` file with `Exec=shellac --workspace /home/you/projects/windlog`.
+
+**Recent workspaces.** The workspaces button in the title bar (or `Ctrl+Alt+W`) lists the last
+ten workspaces you opened or saved, newest first, kept in the state file. Pick one to open it,
+with the same question about commands. A folder whose `.shellac.toml` has since been removed
+is left out.
 
 ## Live reload
 

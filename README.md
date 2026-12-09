@@ -49,7 +49,8 @@ and live-reloaded TOML configuration, in a native desktop application.
 - **Workspaces.** A `.shellac.toml` in a project folder opens your tabs, splits and start-up
   commands from the sidebar's folder menu; "Start a Workspace in This Folder…" sets one up from
   your current tab in a small dialog, and `shellac --workspace ~/proj` opens one from the
-  command line.
+  command line. The workspaces button in the title bar (`Ctrl+Alt+W`) lists the ones you used
+  recently.
 - **Safe closing.** Asks before closing a pane, tab or window while a command is running.
 - **Finished commands.** A marker on a background tab, and a desktop notification while the
   window is away, when a long command ends.
@@ -139,6 +140,7 @@ Everything uses Ctrl+Shift or Ctrl+Alt, so nothing collides with your shell's sh
 | Font zoom in / out / reset | `Ctrl+plus` / `Ctrl+minus` / `Ctrl+0` |
 | Command palette (all shortcuts, editable) | `Ctrl+Shift+Space` |
 | Settings | `Ctrl+,` |
+| Recent workspaces | `Ctrl+Alt+W` |
 | Cycle theme | `Ctrl+Shift+P` |
 | Reload configuration | `Ctrl+Shift+R` |
 | Show or hide the sidebar | `Ctrl+Shift+B` |

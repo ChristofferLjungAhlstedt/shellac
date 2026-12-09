@@ -40,6 +40,7 @@ DEFAULT_KEYBINDINGS: dict[str, str] = {
     "reload_config": "<Ctrl><Shift>r",
     "command_palette": "<Ctrl><Shift>space",
     "settings": "<Ctrl>comma",
+    "workspaces": "<Ctrl><Alt>w",
 }
 
 # Extra accelerators bound next to the configured one. "plus" needs Shift on most layouts,
